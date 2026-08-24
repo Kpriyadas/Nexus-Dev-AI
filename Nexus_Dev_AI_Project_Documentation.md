@@ -1495,7 +1495,7 @@ This keeps Python package imports consistent.
 -   [x] Swagger/OpenAPI
 -   [x] Chat request/response schemas
 -   [x] Chat route
--   [x] Chat service
+-   [x] Chat service (RAG orchestration)
 -   [x] LLM service abstraction
 -   [x] OpenAI provider
 -   [x] Mock provider
@@ -1503,22 +1503,24 @@ This keeps Python package imports consistent.
 -   [x] OpenAI connectivity verified
 -   [x] File discovery implementation
 -   [x] File reading implementation
--   [x] Basic code chunking design
--   [x] Ingestion test structure
+-   [x] Code chunking with overlap + metadata
+-   [x] Ingestion tests
+-   [x] PostgreSQL setup (docker-compose, pgvector/pgvector:pg16)
+-   [x] pgvector setup and models (repositories, code_chunks)
+-   [x] Embedding service (OpenAI text-embedding-3-small, batched)
+-   [x] Vector storage with file/line/language metadata
+-   [x] Semantic retrieval (cosine distance, top-K)
+-   [x] RAG prompt construction with injection defense
+-   [x] Source citations in chat responses
+-   [x] Repository ingestion API (register/ingest/list/get)
+-   [x] React chat UI with source references
+-   [x] Repository UI (connect/select/status)
+-   [x] End-to-end flow tests (HTTP -> RAG -> sources)
 
-## In progress
+## Known issues / pending
 
--   [ ] Validate ingestion test
--   [ ] Embedding service
--   [ ] PostgreSQL setup
--   [ ] pgvector setup
--   [ ] Vector storage
--   [ ] Semantic retrieval
--   [ ] RAG prompt construction
--   [ ] Source citations
--   [ ] Repository ingestion API
--   [ ] React chat UI
--   [ ] Repository UI
+-   [ ] OpenAI API key quota exhausted — real LLM answers require a key
+        with billing enabled (mock provider works without one)
 
 ------------------------------------------------------------------------
 
@@ -1556,7 +1558,7 @@ File reading
 Chunking
 ```
 
-Status: IN PROGRESS
+Status: COMPLETE
 
 ## Phase 4 --- Vector Search
 
@@ -1568,7 +1570,7 @@ Vector storage
 Similarity search
 ```
 
-Status: NEXT
+Status: COMPLETE
 
 ## Phase 5 --- RAG
 
@@ -1588,7 +1590,8 @@ LLM
 Answer + sources
 ```
 
-Status: PLANNED
+Status: COMPLETE (verified with mock provider + fake-embedding tests;
+real OpenAI answers pending API key quota)
 
 ## Phase 6 --- Frontend
 
@@ -1599,7 +1602,7 @@ Source references
 Loading/error states
 ```
 
-Status: PLANNED
+Status: COMPLETE
 
 ## Phase 7 --- Production
 
