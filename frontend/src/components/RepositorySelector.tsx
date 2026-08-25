@@ -23,7 +23,21 @@ export function RepositorySelector({ selected, onChange }: RepositorySelectorPro
   }
 
   useEffect(() => {
-    void refresh()
+    // AbortController keeps StrictMode's dev double-mount from issuing two
+    // live requests; the first attempt is cancelled on cleanup.
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        const data = await fetchRepositories(controller.signal)
+        if (controller.signal.aborted) return
+        setRepositories(data)
+        setError(null)
+      } catch (err) {
+        if (controller.signal.aborted) return
+        setError(err instanceof Error ? err.message : 'Could not load repositories')
+      }
+    })()
+    return () => controller.abort()
   }, [])
 
   const onConnect = async (event: FormEvent) => {

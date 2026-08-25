@@ -23,8 +23,8 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return (await response.json()) as T
 }
 
-export async function fetchRepositories(): Promise<Repository[]> {
-  const response = await fetch(`${API_BASE}/api/repositories`)
+export async function fetchRepositories(signal?: AbortSignal): Promise<Repository[]> {
+  const response = await fetch(`${API_BASE}/api/repositories`, { signal })
   return handleResponse<Repository[]>(response)
 }
 
