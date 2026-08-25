@@ -11,10 +11,12 @@ from app.core.database import get_session
 from app.core.logging import get_logger
 from app.models import Repository
 from app.schemas.chat import (
+    ArchitectureResponse,
     IngestionResultResponse,
     RepositoryCreateRequest,
     RepositoryResponse,
 )
+from app.services.architecture_service import ArchitectureService
 from app.services.ingestion_service import (
     IngestionService,
     RepositoryTooLargeError,
@@ -92,6 +94,25 @@ def list_repositories() -> list[RepositoryResponse]:
             ]
     except Exception:
         logger.exception("Listing repositories failed")
+        raise HTTPException(status_code=500, detail="Internal server error") from None
+
+
+@router.get("/{repository_id}/architecture", response_model=ArchitectureResponse)
+def get_repository_architecture(repository_id: uuid.UUID) -> ArchitectureResponse:
+    """Deterministic architecture analysis (stack, entry points, routes...)."""
+    try:
+        with get_session() as session:
+            repository = session.get(Repository, repository_id)
+            if repository is None:
+                raise HTTPException(status_code=404, detail="Repository not found")
+            report = ArchitectureService().build_report(session, repository_id)
+            return ArchitectureResponse(
+                repository_id=repository.id, sections=report.to_dict()
+            )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Architecture analysis failed")
         raise HTTPException(status_code=500, detail="Internal server error") from None
 
 

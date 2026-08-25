@@ -38,6 +38,7 @@ class Settings:
         self.embedding_dimensions: int = _get_int("EMBEDDING_DIMENSIONS", 1536)
 
         self.retrieval_top_k: int = _get_int("RETRIEVAL_TOP_K", 5)
+        self.retrieval_candidates: int = _get_int("RETRIEVAL_CANDIDATES", 25)
         self.chunk_size_lines: int = _get_int("CHUNK_SIZE_LINES", 80)
         self.chunk_overlap_lines: int = _get_int("CHUNK_OVERLAP_LINES", 10)
         self.repo_max_files: int = _get_int("REPO_MAX_FILES", 2000)

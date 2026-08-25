@@ -18,6 +18,8 @@ from app.core.logging import get_logger
 from app.models import Repository
 from app.rag.retriever import RetrievedChunk
 from app.schemas.chat import ChatResponse, SourceReference
+from app.services.architecture_service import ArchitectureService
+from app.services.flow_service import FlowService
 from app.services.llm_service import LLMService, get_llm_service
 from app.services.retrieval_service import RetrievalService
 
@@ -32,7 +34,13 @@ class _RagResult:
     sources: list[SourceReference]
 
 
-def build_rag_prompt(question: str, chunks: list[RetrievedChunk]) -> str:
+def build_rag_prompt(
+    question: str,
+    chunks: list[RetrievedChunk],
+    *,
+    architecture_digest: str | None = None,
+    flow_digest: str | None = None,
+) -> str:
     """Construct the core RAG prompt (system rules + context + question)."""
     parts: list[str] = [
         "SYSTEM INSTRUCTIONS",
@@ -62,6 +70,28 @@ def build_rag_prompt(question: str, chunks: list[RetrievedChunk]) -> str:
         parts.append(block)
         used += len(block)
 
+    if architecture_digest:
+        parts.extend(
+            [
+                "",
+                "REPOSITORY ARCHITECTURE SUMMARY",
+                "(deterministically derived metadata; cite the referenced files)",
+                "",
+                architecture_digest,
+            ]
+        )
+
+    if flow_digest:
+        parts.extend(
+            [
+                "",
+                "REPOSITORY FLOW SUMMARY",
+                "(deterministically derived import/call/HTTP relationships; cite the referenced files)",
+                "",
+                flow_digest,
+            ]
+        )
+
     parts.extend(["", "USER QUESTION", "", question])
     return "\n".join(parts)
 
@@ -71,9 +101,13 @@ class ChatService:
         self,
         retrieval_service: RetrievalService | None = None,
         llm_service: LLMService | None = None,
+        architecture_service: ArchitectureService | None = None,
+        flow_service: FlowService | None = None,
     ) -> None:
         self._retrieval = retrieval_service or RetrievalService()
         self._llm = llm_service or get_llm_service()
+        self._architecture = architecture_service or ArchitectureService()
+        self._flow = flow_service or FlowService()
 
     def ask(self, session: Session, question: str, repository_id: uuid.UUID) -> ChatResponse:
         logger.info("Chat request received for repository=%s", repository_id)
@@ -93,7 +127,23 @@ class ChatService:
 
         chunks = self._retrieval.retrieve_relevant_chunks(session, question, repository_id)
 
-        if not chunks:
+        try:
+            architecture_digest = (
+                self._architecture.build_report(session, repository_id).render_digest() or None
+            )
+        except Exception:
+            # Architecture context is an enhancement; never fail the chat.
+            logger.exception("Architecture analysis failed; continuing without it")
+            architecture_digest = None
+
+        try:
+            flow_digest = self._flow.build_graph(session, repository_id).render_summary() or None
+        except Exception:
+            # Flow context is an enhancement; never fail the chat.
+            logger.exception("Flow analysis failed; continuing without it")
+            flow_digest = None
+
+        if not chunks and not architecture_digest and not flow_digest:
             return ChatResponse(
                 answer=(
                     "I could not find any relevant code in the ingested repository "
@@ -102,7 +152,12 @@ class ChatService:
                 sources=[],
             )
 
-        prompt = build_rag_prompt(question, chunks)
+        prompt = build_rag_prompt(
+            question,
+            chunks,
+            architecture_digest=architecture_digest,
+            flow_digest=flow_digest,
+        )
         answer = self._llm.generate(prompt)
 
         sources = [

@@ -41,3 +41,15 @@ class IngestionResultResponse(BaseModel):
     status: str
     files_discovered: int
     chunks_created: int
+
+
+class ArchitectureFindingOut(BaseModel):
+    label: str
+    detail: str = ""
+    source_path: str
+    line: int | None = None
+
+
+class ArchitectureResponse(BaseModel):
+    repository_id: uuid.UUID
+    sections: dict[str, list[ArchitectureFindingOut]] = {}
